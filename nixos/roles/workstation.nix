@@ -9,6 +9,7 @@
 let
   inherit (lib) mkEnableOption mkIf;
   cfg = config.roles.workstation;
+  browserLibs = import ../lib/browser-libs.nix pkgs;
 in
 {
   options.roles.workstation = {
@@ -78,7 +79,11 @@ in
       fish.enable = true;
       fzf.keybindings = true;
       mosh.enable = true;
-      nix-ld.enable = true; # For non-nix binaries.
+      nix-ld = {
+        enable = true; # For non-nix binaries.
+        # Downloaded browsers: T3 Code's chrome-headless-shell, Playwright.
+        libraries = browserLibs.chromium;
+      };
       zoxide.enable = true;
     };
 
@@ -87,6 +92,9 @@ in
     services.rpcbind.enable = true;
 
     services.udisks2.enable = true;
+
+    # Fonts for headless browser rendering on hosts without a desktop.
+    fonts.packages = browserLibs.fonts;
 
     services.udev.extraRules = ''
       ACTION!="add|change", GOTO="probe_rs_rules_end"

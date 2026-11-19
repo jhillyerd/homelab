@@ -47,54 +47,10 @@ let
   # Playwright: projects install their own pinned playwright npm package and
   # `npx playwright install` drops prebuilt browsers into the persistent
   # ~/.cache/ms-playwright. Those are upstream FHS ELFs (run through the
-  # nix-ld shim above), so expose the libraries they link/dlopen. The set
-  # mirrors what nixpkgs patches into the identical upstream binaries in
-  # pkgs/development/web/playwright/{chromium,firefox}.nix. Chromium and
-  # Firefox only: WebKit would drag in gstreamer and friends.
-  browserLibs = makeLibraryPath (
-    with pkgs;
-    [
-      # Chromium
-      alsa-lib
-      at-spi2-atk
-      atk
-      cairo
-      cups
-      dbus
-      expat
-      fontconfig.lib
-      freetype
-      glib
-      libGL
-      libgbm
-      libxkbcommon
-      nspr
-      nss
-      pango
-      pciutils
-      systemdMinimal # libudev (dlopened)
-      vulkan-loader
-      libx11
-      libxcb
-      libxcomposite
-      libxcursor
-      libxdamage
-      libxext
-      libxfixes
-      libxi
-      libxrandr
-      libxrender
-      libxscrnsaver
-      # Firefox (adds the GTK subtree)
-      dbus-glib
-      gdk-pixbuf
-      gtk3
-      libepoxy
-      libva
-      libxt
-      libxtst
-    ]
-  );
+  # nix-ld shim above), so expose the libraries they link/dlopen. Chromium
+  # and Firefox only: WebKit would drag in gstreamer and friends.
+  browserSet = import ../lib/browser-libs.nix pkgs;
+  browserLibs = makeLibraryPath (browserSet.chromium ++ browserSet.firefox);
 
   # Shared LD path for both NIX_LD_LIBRARY_PATH (consumed by the nix-ld
   # shim when it execs downloaded ELFs) and plain LD_LIBRARY_PATH: the
@@ -107,11 +63,7 @@ let
   # reads this file. FONTCONFIG_FILE points here too for binaries that
   # probe the conventional path instead.
   fontsConf = pkgs.makeFontsConf {
-    fontDirectories = with pkgs; [
-      dejavu_fonts
-      liberation_ttf_v2
-      noto-fonts-color-emoji
-    ];
+    fontDirectories = browserSet.fonts;
   };
 
   # Publish spec: [<bindAddress>]:<port>:22, omitting the address publishes
