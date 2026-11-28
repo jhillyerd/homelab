@@ -97,6 +97,8 @@ in
   "mqtt-clock.age".publicKeys = group.home;
   "mqtt-sensor.age".publicKeys = group.home;
   "mqtt-zwave.age".publicKeys = group.home;
+  "nexus-env.age".publicKeys = group.home;
+  "nexus-pg-password.age".publicKeys = group.home;
   "theforest-environment.age".publicKeys = group.home;
 
   # Nomad cluster

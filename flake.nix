@@ -40,6 +40,11 @@
       # rebuild against ours worthwhile.
     };
 
+    nexus = {
+      url = "github:jhillyerd/nexus";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     flake-utils.url = "github:numtide/flake-utils";
 
     flake-parts.url = "github:hercules-ci/flake-parts";
