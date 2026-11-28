@@ -106,22 +106,10 @@ in
           insecureSkipVerify = true;
         };
 
-        providers.consulCatalog = {
-          prefix = "traefik";
-          exposedByDefault = false;
-          connectAware = true;
-
-          endpoint = {
-            address = "consul.service.skynet.consul:8500";
-            scheme = "http";
-            datacenter = "skynet";
-          };
-        };
-
-        # Nomad-native service discovery (wireguard-mesh-plan phase 3).
-        # Services opt in per-service with `provider = "nomad"` in their
-        # job specs; consulCatalog above is removed once all traefik-tagged
-        # services have migrated.
+        # Nomad-native service discovery (wireguard-mesh-plan phase 3). The
+        # sole provider since phase 4: every traefik-tagged service opts in
+        # with `provider = "nomad"` in its job spec, and the consulCatalog
+        # provider (with its consul.service.skynet.consul dependency) is gone.
         #
         # The API is TLS-only and the server cert carries no mesh-IP SANs,
         # so we dial witness's mesh address with verification disabled:
@@ -130,8 +118,7 @@ in
         # mesh itself. Token arrives via NOMAD_TOKEN in traefik.env
         # (Traefik's env parsing does not map
         # TRAEFIK_PROVIDERS_NOMAD_ENDPOINT_TOKEN to endpoint.token, but the
-        # provider defaults its token from the NOMAD_TOKEN env var, the
-        # same mechanism consulCatalog uses with CONSUL_HTTP_TOKEN).
+        # provider defaults its token from the NOMAD_TOKEN env var).
         providers.nomad = {
           prefix = "traefik";
           exposedByDefault = false;
@@ -212,20 +199,15 @@ in
     };
 
     # Setup secrets.
-    age.secrets = {
-      traefik-consul-token.file = ../secrets/traefik-consul-token.age;
-      traefik-nomad-token.file = ../secrets/traefik-nomad-token.age;
-    };
+    age.secrets.traefik-nomad-token.file = ../secrets/traefik-nomad-token.age;
 
     age-template.files."traefik.env" = {
       vars = {
         cfDnsToken = cfg.cloudflareDnsApiTokenFile;
-        consulToken = config.age.secrets.traefik-consul-token.path;
         nomadToken = config.age.secrets.traefik-nomad-token.path;
       };
       content = ''
         CF_DNS_API_TOKEN=$cfDnsToken
-        CONSUL_HTTP_TOKEN=$consulToken
         NOMAD_TOKEN=$nomadToken
       '';
     };
