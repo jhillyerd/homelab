@@ -68,6 +68,13 @@
     system = system.x86_64-linux;
   };
 
+  nexus = {
+    ip.priv = "192.168.131.13";
+    config = ../hosts/nexus.nix;
+    hw = ../hw/proxmox-vda.nix;
+    system = system.x86_64-linux;
+  };
+
   nc-um350-1 = {
     ip.priv = "192.168.128.36";
     ip.wg = "10.99.128.36";

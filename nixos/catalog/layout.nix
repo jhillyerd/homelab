@@ -12,6 +12,7 @@
       "inbucket"
       "jellyfin"
       "kandev"
+      "nexus"
       "nodered"
       "radarr"
       "search"

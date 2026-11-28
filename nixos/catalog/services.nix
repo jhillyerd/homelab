@@ -186,6 +186,20 @@
     # nomad/nix-cache.nomad. Not on the dashboard.
   };
 
+  nexus = {
+    title = "Nexus";
+
+    dns.intCname = true;
+
+    # Stand-in: dashboard-icons' "nexus" is Sonatype's repository logo; swap
+    # if upstream ever ships one for jhillyerd/nexus.
+    dash.icon = "svg/nexus.svg";
+
+    # No lb.auth: the app has its own sign-in (cookie sessions) plus the
+    # NEXUS_UI_TOKEN-gated API. Internal only, do not expose externally.
+    lb.backendUrls = [ "http://nexus.home.arpa:8080" ];
+  };
+
   nodered = {
     title = "Node-RED";
     dns.intCname = true;

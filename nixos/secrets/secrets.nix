@@ -22,6 +22,7 @@ let
     game = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINwJjb9823qVwZPp95MrfTekFoMtHPeybTRbogwi6B24";
     hermes = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJ01PSNkesday4JTlDOcOFQLQVI7P9ePZ5OlZGItG+Wz";
     metrics = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAthVAxIOvyRWkUlxH19erBZGNC6LCW1IAFE+1T4AxGL";
+    nexus = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIClIgM3HF91KXLUhD+TxzFyn65RZ/IwbfEyL0zIBm997";
     nix-ryzen = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIPO18qRQvPfbyWYkG5J5K1T1NbCw4Y7QeeRhdQG8CzI5";
     scratch = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIO9E9qftUIsznkjQXN9Bwov9bme0ZPD9fd704XwChrtV";
     web = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICHzyS01Xs/BFkkwlIa+F3K/23yw/9GE/NFcachriRgl";
@@ -40,6 +41,7 @@ let
     "game"
     "hermes"
     "metrics"
+    "nexus"
     "nix-ryzen"
     "scratch"
     "web"
@@ -97,6 +99,8 @@ in
   "mqtt-clock.age".publicKeys = group.home;
   "mqtt-sensor.age".publicKeys = group.home;
   "mqtt-zwave.age".publicKeys = group.home;
+  "nexus-env.age".publicKeys = group.home;
+  "nexus-pg-password.age".publicKeys = group.home;
   "theforest-environment.age".publicKeys = group.home;
 
   # Nomad cluster

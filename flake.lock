@@ -256,6 +256,26 @@
         "type": "github"
       }
     },
+    "nexus": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1797795461,
+        "narHash": "sha256-wZw4PipEUVUEJ4WEfZvxlArJOCb2y9FCljN831rm/ac=",
+        "owner": "jhillyerd",
+        "repo": "nexus",
+        "rev": "c73559aa98ce292464c37d490fb2f6c7a16c8c44",
+        "type": "github"
+      },
+      "original": {
+        "owner": "jhillyerd",
+        "repo": "nexus",
+        "type": "github"
+      }
+    },
     "nixpkgs": {
       "locked": {
         "lastModified": 1792502884,
@@ -395,6 +415,7 @@
         "homesite": "homesite",
         "hw-gauge": "hw-gauge",
         "llm-agents": "llm-agents",
+        "nexus": "nexus",
         "nixpkgs": "nixpkgs_3",
         "nixpkgs-unstable": "nixpkgs-unstable"
       }
