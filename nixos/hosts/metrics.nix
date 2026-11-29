@@ -29,13 +29,17 @@ let
     inherit labels;
   };
 
-  # static_configs entries, one per named catalog node, each target
-  # derived from the catalog and labelled node=<name> so series line up
-  # with the node_* and consul_* ones.
-  mkNodeConfigs =
+  # Mesh targets: the agent and exporter ports bind 0.0.0.0 and wg0 is a
+  # trusted interface, so scrapes ride the mesh and nothing scrapeable has
+  # to stay open on the LAN (wireguard-mesh-plan phase 5).
+  mkMeshConfig = port: labels: names: mkStaticConfig port labels (map (name: catalog.nodes.${name}.ip.wg) names);
+
+  # Mesh variant of the above, one static_configs entry per named catalog
+  # node, labelled node=<name> so series line up with the consul_* ones.
+  mkMeshConfigs =
     port: labels: names:
     map (
-      name: mkStaticConfig port (labels // { node = name; }) [ catalog.nodes.${name}.ip.priv ]
+      name: mkMeshConfig port (labels // { node = name; }) [ name ]
     ) names;
 in
 {
@@ -96,14 +100,15 @@ in
         };
 
         # ACL token with read-only agent/node access (see consul/README.md).
+        # Scraped over the mesh so the bearer token is encrypted on the wire.
         authorization = {
           type = "Bearer";
           credentials_file = config.age.secrets.consul-metrics-token.path;
         };
 
         static_configs = [
-          (mkStaticConfig 8500 { role = "server"; } catalog.consul.servers)
-          (mkStaticConfig 8500 { role = "client"; } [ catalog.nodes.nc-virt-1.ip.priv ])
+          (mkStaticConfig 8500 { role = "server"; } catalog.consul.serversMesh)
+          (mkMeshConfig 8500 { role = "client"; } [ "nc-virt-1" ])
         ];
       }
       {
@@ -116,7 +121,8 @@ in
       {
         # Nomad agent telemetry (jobs, allocs, autopilot). /v1/metrics is
         # ACL-exempt so needs no token, but the TLS certs are issued for
-        # nomad.service.consul rather than target IPs, so skip verification.
+        # nomad.service.consul rather than target IPs (LAN or mesh), so skip
+        # verification.
         # Leader-only gauges arrive double-prefixed, e.g.
         # nomad_nomad_job_summary_* — see the monitoring plan.
         job_name = "nomad";
@@ -127,6 +133,7 @@ in
         };
         tls_config.insecure_skip_verify = true;
 
+        # catalog.nomad.servers are mesh addresses.
         static_configs = [
           (mkStaticConfig 4646 {
             role = "server";
@@ -134,10 +141,10 @@ in
             # nomad_client_uptime); mrkaran dashboards 16923-5 filter on it.
             cluster = "skynet";
           } catalog.nomad.servers)
-          (mkStaticConfig 4646 {
+          (mkMeshConfig 4646 {
             role = "client";
             cluster = "skynet";
-          } [ catalog.nodes.nc-virt-1.ip.priv ])
+          } [ "nc-virt-1" ])
         ];
       }
       {
@@ -226,9 +233,9 @@ in
         # Nomad client host metrics (nfs-path-monitoring-plan phase 2):
         # mountstats collector exposes per-mount NFS RPC counters from
         # /proc/self/mountstats. Host module, not a nomad job, so it
-        # survives a nomad outage.
+        # survives a nomad outage. Scraped over the mesh.
         job_name = "node";
-        static_configs = mkNodeConfigs 9100 { } probeNodes;
+        static_configs = mkMeshConfigs 9100 { } probeNodes;
       }
       {
         # vLLM server on fractal (podman, host port 8000; vLLM exposes

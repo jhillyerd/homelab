@@ -25,11 +25,12 @@
 
   # Host metrics for NFS path monitoring (see nfs-path-monitoring-plan):
   # the mountstats collector exposes per-mount NFS RPC stats, and being a
-  # host service it keeps reporting during a nomad outage.
+  # host service it keeps reporting during a nomad outage. Prometheus
+  # scrapes 9100 over the mesh (wg0 is trusted), so no LAN rule.
   services.prometheus.exporters.node = {
     enable = true;
     enabledCollectors = [ "mountstats" ];
-    openFirewall = true; # 9100; firewall is currently disabled anyway
+    openFirewall = false;
   };
 
   roles.telegraf.nomad = true;

@@ -146,8 +146,8 @@ in
           bind_addr = "0.0.0.0";
 
           # Advertise mesh IPs on members (wireguard-mesh-plan phase 2):
-          # the control plane rides wg0. Agents still bind 0.0.0.0, so the
-          # LAN API keeps working until the phase 5 lockdown.
+          # the control plane rides wg0. Agents still bind 0.0.0.0; the LAN
+          # rules below (phase 5) allow only the servers' break-glass 4646.
           advertise = mkIf (self ? ip.wg) {
             http = self.ip.wg;
             rpc = self.ip.wg;
@@ -199,11 +199,6 @@ in
         # TODO replace with services.nomad.credentials if possible.
         extraSettingsPaths = [ config.age-template.files."nomad-secrets.hcl".path ];
       };
-
-      networking.firewall.allowedTCPPorts = [
-        4646
-        4647
-      ];
     })
 
     (mkIf cfg.enableServer {
@@ -236,8 +231,15 @@ in
         };
       };
 
-      networking.firewall.allowedTCPPorts = [ 4648 ];
-      networking.firewall.allowedUDPPorts = [ 4648 ];
+      # LAN exposure after the lockdown (wireguard-mesh-plan phase 5):
+      # RPC 4647 and serf 4648 only ever carry mesh-addressed traffic (peers
+      # dial the advertised wg0 IPs), and clients are scraped over the mesh,
+      # so none of them get LAN rules — wg0 is a trusted interface
+      # (roles/mesh.nix). The one exception is the server API: 4646 on the
+      # LAN IP is the break-glass UI/CLI path for when traefik, and thus
+      # nomad.bytemonkey.org, is down — https://<server>.home.arpa:4646,
+      # SAN-matched via *.home.arpa (nomad/env-prod.fish, bin/alloc-stream).
+      networking.firewall.allowedTCPPorts = [ 4646 ];
     })
 
     (mkIf cfg.enableClient {

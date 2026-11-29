@@ -1,5 +1,13 @@
 # Catalog defines the systems & services on my network.
 { system }:
+let
+  # Nodes running both control planes (consul + nomad).
+  serverNodes = [
+    "nc-um350-1"
+    "nc-um350-2"
+    "witness"
+  ];
+in
 rec {
   layout = import ./layout.nix { };
   monitors = import ./monitors.nix { inherit consul nomad; };
@@ -28,11 +36,13 @@ rec {
   };
 
   consul = {
-    servers = with nodes; [
-      nc-um350-1.ip.priv
-      nc-um350-2.ip.priv
-      witness.ip.priv
-    ];
+    # Serf/RPC bind the LAN address, so agents join over the LAN.
+    servers = map (name: nodes.${name}.ip.priv) serverNodes;
+
+    # The HTTP API binds client_addr (0.0.0.0) and so answers on wg0 too;
+    # Prometheus scrapes it here so the bearer token never crosses the LAN
+    # in the clear (wireguard-mesh-plan phase 5).
+    serversMesh = map (name: nodes.${name}.ip.wg) serverNodes;
   };
 
   dns = with nodes; {
@@ -50,11 +60,11 @@ rec {
   };
 
   nomad = {
-    servers = with nodes; [
-      nc-um350-1.ip.priv
-      nc-um350-2.ip.priv
-      witness.ip.priv
-    ];
+    # The control plane rides wg0 (wireguard-mesh-plan phase 2/5): agents
+    # advertise mesh addresses, so joins, Traefik's backends and Prometheus
+    # all dial them there. LAN 4646 on the servers stays open as the
+    # break-glass path (roles/nomad.nix).
+    servers = map (name: nodes.${name}.ip.wg) serverNodes;
   };
 
   ntp = with nodes; {
