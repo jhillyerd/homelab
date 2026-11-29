@@ -112,6 +112,14 @@ in
       systemd.services.nomad = {
         after = [ "consul.service" ];
         wants = [ "consul.service" ];
+
+        # Client fingerprinting needs a default route and the server peers
+        # dial our advertised mesh address, so a too-early start is fatal.
+        # The module orders us after network-online.target; if that is ever
+        # reached before the network is really there, keep retrying instead
+        # of dying at the start limit (nc-um350-2, 2026-11-28; see
+        # roles/consul.nix). The upstream module pins this to 10.
+        unitConfig.StartLimitIntervalSec = mkForce 0;
       };
 
       users.users.nomad = {

@@ -1,4 +1,6 @@
 {
+  self,
+  util,
   ...
 }:
 {
@@ -6,6 +8,10 @@
     ../common
     ../common/onprem.nix
   ];
+
+  # Static addressing from the catalog, on the network defined by
+  # hw/minis-um350.nix (same pattern as the other cluster hosts).
+  systemd.network.networks = util.mkClusterNetworks self;
 
   roles.dns.bind.enable = true;
   roles.dns.bind.serveLocalZones = false;

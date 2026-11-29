@@ -94,6 +94,14 @@ in
       systemd.services.consul = {
         after = [ "network-online.target" ];
         wants = [ "network-online.target" ];
+
+        # bind_addr is the node's static address, so starting before it is
+        # configured is fatal. network-online.target usually covers that,
+        # but if it is ever reached early, keep retrying every 5s instead of
+        # hitting the start limit within a second and staying down until
+        # someone notices (nc-um350-2, 2026-11-28).
+        unitConfig.StartLimitIntervalSec = 0;
+        serviceConfig.RestartSec = 5;
       };
 
       networking.firewall.allowedTCPPorts = [
