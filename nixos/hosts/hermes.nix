@@ -15,7 +15,7 @@ let
   # derives its agent python from passthru). Keep the version string in
   # sync with the hermes-agent tag pinned in flake.nix.
   hermesPkg = hermes-agent.packages.${pkgs.stdenv.hostPlatform.system}.default.override {
-    version = "0.23.0";
+    version = "0.23.6";
   };
 in
 {

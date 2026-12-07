@@ -13,7 +13,7 @@
     agenix-template.url = "github:jhillyerd/agenix-template/main";
 
     hermes-agent = {
-      url = "github:NousResearch/hermes-agent/v0.23.0";
+      url = "github:NousResearch/hermes-agent/v0.23.6";
       inputs.flake-parts.follows = "flake-parts";
       # Do NOT follow our nixpkgs: their pm-packages patch patchelf with an
       # upstream 0.19.x-line fix, which fails to apply against nixos-26.05's
