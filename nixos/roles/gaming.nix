@@ -2,6 +2,7 @@
   config,
   lib,
   pkgs,
+  pkgs-unstable,
   ...
 }:
 let
@@ -43,7 +44,9 @@ in
       gamemode
       protonplus
 
-      heroic # Epic Games / GOG launcher
+      # Epic Games / GOG launcher. Unstable (2.22.4) is ahead of
+      # nixos-26.05 (2.22.1).
+      pkgs-unstable.heroic
     ];
 
     # Attach ourselves to the group the gamemode module creates, rather than
