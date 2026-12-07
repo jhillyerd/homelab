@@ -9,6 +9,8 @@
   imports = [
     ../common
     ../common/onprem.nix
+    # Static cluster addressing from the catalog (see nixos/lib/util.nix).
+    (util.mkClusterNetwork self "enp0s18")
   ];
 
   boot.supportedFilesystems = [ "zfs" ];
@@ -68,8 +70,6 @@
 
   # Collect snapshot stats.
   roles.telegraf.zfs = true;
-
-  systemd.network.networks = util.mkClusterNetworks self;
 
   networking.firewall.enable = true;
   networking.firewall.allowedTCPPorts = [ config.services.postgresql.settings.port ];

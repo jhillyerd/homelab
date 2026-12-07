@@ -34,11 +34,6 @@
 
   swapDevices = [ { device = "/dev/disk/by-label/swap"; } ];
 
-  networking = {
-    useDHCP = false;
-    interfaces.enp5s0.useDHCP = true;
-  };
-
   services.fstrim.enable = true;
   services.hw-gauge-daemon.enable = true;
 

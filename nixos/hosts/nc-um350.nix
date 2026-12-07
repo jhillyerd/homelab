@@ -7,11 +7,9 @@
   imports = [
     ../common
     ../common/onprem.nix
+    # Static cluster addressing from the catalog (see nixos/lib/util.nix).
+    (util.mkClusterNetwork self "enp3s0")
   ];
-
-  # Static addressing from the catalog, on the network defined by
-  # hw/minis-um350.nix (same pattern as the other cluster hosts).
-  systemd.network.networks = util.mkClusterNetworks self;
 
   roles.dns.bind.enable = true;
   roles.dns.bind.serveLocalZones = false;

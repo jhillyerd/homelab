@@ -9,6 +9,8 @@
   imports = [
     ../common
     ../common/onprem.nix
+    # Static cluster addressing from the catalog (see nixos/lib/util.nix).
+    (util.mkClusterNetwork self "enp5s0")
   ];
 
   roles.workstation.enable = true;
@@ -146,5 +148,4 @@
   };
 
   networking.firewall.enable = true;
-  systemd.network.networks = util.mkClusterNetworks self;
 }

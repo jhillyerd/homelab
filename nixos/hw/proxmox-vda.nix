@@ -26,18 +26,10 @@
 
   networking.useDHCP = false;
 
-  systemd.network = {
-    enable = true;
-
-    networks."10-cluster" = {
-      matchConfig.Name = "enp0s18";
-      networkConfig = {
-        DHCP = lib.mkDefault "ipv4";
-        IPv6AcceptRA = lib.mkDefault "no";
-        LinkLocalAddressing = lib.mkDefault "no";
-      };
-    };
-  };
+  # The cluster network itself (address, gateway, DNS, [Match]) comes from the
+  # host module via util.mkClusterNetwork; this only has to keep networkd
+  # running so that entry is actually applied.
+  systemd.network.enable = true;
 
   nix.settings.max-jobs = lib.mkOverride 500 2;
 

@@ -10,9 +10,10 @@
   imports = [
     ../common
     ../common/onprem.nix
+    # Static cluster addressing from the catalog (see nixos/lib/util.nix).
+    (util.mkClusterNetwork self "enp0s18")
   ];
 
-  systemd.network.networks = util.mkClusterNetworks self;
   roles.gateway-online.addr = "192.168.1.1";
 
   # Web services accessed via tailnet.

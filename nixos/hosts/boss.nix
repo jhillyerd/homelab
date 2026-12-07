@@ -3,12 +3,13 @@
   imports = [
     ../common
     ../common/onprem.nix
+    # Static cluster addressing from the catalog (see nixos/lib/util.nix).
+    (util.mkClusterNetwork self "enp0s18")
   ];
 
   roles.workstation.enable = true;
 
   roles.tailscale.enable = true;
-  systemd.network.networks = util.mkClusterNetworks self;
   networking.firewall.enable = false;
 
   fileSystems."/home" = {

@@ -7,6 +7,8 @@
   imports = [
     ../common
     ../common/onprem.nix
+    # Static cluster addressing from the catalog (see nixos/lib/util.nix).
+    (util.mkClusterNetwork self "enp0s18")
   ];
 
   virtualisation.oci-containers = {
@@ -26,7 +28,6 @@
     "d /data/agent0 0750 root root - -"
   ];
 
-  systemd.network.networks = util.mkClusterNetworks self;
   roles.gateway-online.addr = "192.168.1.1";
   networking.firewall.enable = true;
 
