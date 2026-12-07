@@ -20,39 +20,51 @@
   boot.loader = {
     systemd-boot.enable = true;
     efi.canTouchEfiVariables = true;
-    timeout = 15;
   };
 
   fileSystems."/" = {
-    device = "/dev/mapper/nixos-root";
+    device = "/dev/disk/by-label/root";
     fsType = "ext4";
   };
 
   fileSystems."/boot" = {
-    device = "/dev/disk/by-uuid/1BA0-6563";
+    device = "/dev/disk/by-uuid/6FF4-8DB6";
     fsType = "vfat";
-    options = [
-      "fmask=0077"
-      "dmask=0077"
-    ];
   };
 
-  swapDevices = [ ];
+  swapDevices = [ { device = "/dev/disk/by-label/swap"; } ];
 
   networking = {
     useDHCP = false;
-    interfaces.enp6s0.useDHCP = true;
+    interfaces.enp5s0.useDHCP = true;
   };
 
   services.fstrim.enable = true;
   services.hw-gauge-daemon.enable = true;
 
+  # nvidia graphics card setup.
   hardware.graphics.enable = true;
-  hardware.graphics.enable32Bit = true;
+  hardware.nvidia = {
+    open = true;
+    powerManagement.enable = true;
+  };
+  services.xserver.videoDrivers = [ "nvidia" ];
 
-  fonts.fontconfig = {
-    antialias = true;
-    subpixel.rgba = "rgb";
+  # expose GPU to docker containers.
+  hardware.nvidia-container-toolkit.enable = true;
+
+  # Cap the GPU (RTX 3090, 350W default) at 300W. The limit resets on every
+  # reboot, so apply it via a oneshot service once the driver is loaded.
+  systemd.services.nvidia-power-limit = {
+    description = "NVIDIA GPU power limit";
+    wantedBy = [ "multi-user.target" ];
+    after = [ "multi-user.target" ]; # udev must load the nvidia modules first
+    serviceConfig = {
+      Type = "oneshot";
+      RemainAfterExit = true;
+    };
+    path = [ config.hardware.nvidia.package.bin ];
+    script = "nvidia-smi -pl 300";
   };
 
   nixpkgs.hostPlatform = lib.mkDefault "x86_64-linux";

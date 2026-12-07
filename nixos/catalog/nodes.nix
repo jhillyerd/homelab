@@ -40,7 +40,7 @@
   fractal = {
     ip.priv = "192.168.128.20";
     config = ../hosts/fractal.nix;
-    hw = ../hw/asus-b350.nix;
+    hw = ../hw/asus-x570p.nix;
     system = system.x86_64-linux;
   };
 
