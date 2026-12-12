@@ -37,6 +37,11 @@
     ];
   };
 
+  fileSystems."/games" = {
+    device = "/dev/mapper/space-games";
+    fsType = "ext4";
+  };
+
   swapDevices = [ ];
 
   networking = {
