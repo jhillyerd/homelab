@@ -21,17 +21,26 @@ job "blackbox-exporter" {
     network {
       mode = "host"
 
-      # Static so Prometheus can target each client via consul DNS:
-      # blackbox-exporter.service.consul:9115.
+      # Static so Prometheus can target each client by mesh IP:
+      # <catalog.nodes.*.ip.wg>:9115 (consul-removal-plan phase 1;
+      # was blackbox-exporter.service.consul:9115).
+      #
+      # host_network = "mesh" publishes the port on wg0 instead of the
+      # default host network's address (the LAN IP, e.g.
+      # 192.168.133.1), so the mesh-IP scrape targets actually connect.
+      # Same pattern as grafana/forgejo/nix-cache (wireguard-mesh
+      # phase 3).
       port "http" {
-        static = 9115
-        to     = 9115
+        static       = 9115
+        to           = 9115
+        host_network = "mesh"
       }
     }
 
     service {
-      name = "blackbox-exporter"
-      port = "http"
+      name     = "blackbox-exporter"
+      provider = "nomad" # consul-removal-plan phase 1: stop registering with Consul
+      port     = "http"
 
       check {
         name     = "blackbox-exporter metrics"

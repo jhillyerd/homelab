@@ -106,6 +106,8 @@ job "logging" {
       }
 
       service {
+        provider = "nomad" # consul-removal-plan phase 1: was defaulting to Consul
+
         check {
           port     = "api"
           type     = "http"
