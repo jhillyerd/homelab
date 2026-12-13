@@ -31,79 +31,124 @@
     oci-containers = {
       containers = {
         vllm = {
-          # JRamirez-UAB EXL3 4.00bpw of Qwen3.6-35B-A3B served on vLLM.
-          # Replaced llama.cpp (Oct 2026): aggregate decode collapsed under
-          # concurrency (66 t/s single-stream but 7 t/s total at c3 after long
-          # prefills), while this exact stack is validated by the model author
-          # on an RTX 3090 24GB: 118 t/s single / 204 t/s with 2 concurrent
-          # sessions, full 262k context, vision and MTP, ~1 GiB VRAM spare.
-          # EXL3 is not a native vLLM format, hence the custom image (pinned
-          # vLLM 0.31.0 + exllamav3 1.5.1 + OrcaSAQ2-kernel +
-          # qwen38_exl3_vision plugins) built by fractal-vllm-image.service
-          # from ./fractal-vllm/Containerfile. Bump nothing in isolation;
-          # re-validate against the HF model card's tested stack. The llama.cpp
-          # config this replaced is in git history (b11723 container, last
-          # touched fc06944 era) if it ever needs to come back.
-          image = "vllm-qwen36-exl3:v0.31.0";
+          # Qwen4-35B-A3B (Dec 2026) on fractal's RTX 3090 24 GB. The official
+          # checkpoints need >= 40 GB of VRAM (FP8), so this is the Ampere
+          # build DamiaPoquet/Qwen4-35B-A3B-Ampere-W4W8-Universal: AutoRound
+          # W4A16 routed experts, W8 lm_head / GDN out_proj, BF16 floor, and
+          # Qwen's FP8 n-gram (PLE) table served from disk -- 18.9 GiB of
+          # weights on the GPU text-only, KL 0.089 vs BF16.
+          #
+          # Every flag and env var below is that card's verified single-3090
+          # command, benchmarked at the same 300 W cap hw/asus-x570p.nix
+          # applies (42/42 cells, 0 OOMs, 0 preemptions, contexts to 440K).
+          # Re-validate against the card before changing any of them alone.
+          #
+          # Replaces the Qwen3.6 EXL3 stack (vLLM 0.31.0 + exllamav3 +
+          # OrcaSAQ2 + qwen38_exl3_vision plugins, custom image built on
+          # fractal; in git history). Qwen4 is native vLLM, hence a stock
+          # image again -- but it landed after the v0.35.0 cut, so this pins
+          # the exact nightly the card benchmarked on. Move to a release tag
+          # once v0.36.0 is out.
+          image = "vllm/vllm-openai:nightly-f07ca06331e194be6b7ef56504f38a0f258535ee";
           ports = [ "8000:8000" ];
 
           environment = {
-            # Required by the fused EXL3 MoE kernel: it synchronises blocks
-            # through global counters and needs the whole GPU -- without this
-            # vLLM runs the shared expert on a side stream and decode hangs
-            # after a few seconds (the plugin sets it; kept belt-and-braces).
-            VLLM_DISABLE_SHARED_EXPERTS_STREAM = "1";
-            # Match the model card's validated quick start.
-            PYTORCH_CUDA_ALLOC_CONF = "expandable_segments:True";
-            VLLM_USE_FLASHINFER_SAMPLER = "0";
+            # Card's env, all load-bearing:
+            #   - LAZY module loading + the NCCL_* pair reclaim ~2.95 GiB of
+            #     idle TP=1 NCCL buffers on CUDA 13.
+            #   - layerwise reload lowers peak memory during weight load.
+            #   - SPARSE_INDEXER_MAX_LOGITS_MB: the QSA indexer's prefill
+            #     scratch (512 MiB by default) is not counted at startup and
+            #     OOMs on the first long prompt without this cap.
+            #   - gc_threshold replaces the old expandable_segments; the
+            #     HiSparse offload connector cannot run with those.
+            #   - HUMMING int8 inputs = W4A8 experts on Ampere's INT8 tensor
+            #     cores: ~15-20% faster prefill and 6-9% more at 4 concurrent
+            #     requests than humming W4A16, for 5-7% less single-stream
+            #     decode. Remove it for W4A16.
+            CUDA_MODULE_LOADING = "LAZY";
+            NCCL_BUFFSIZE = "1048576";
+            NCCL_MAX_NCHANNELS = "1";
+            NCCL_MIN_NCHANNELS = "1";
+            VLLM_USE_RUST_FRONTEND = "1";
+            VLLM_RELOAD_MODE = "layerwise";
+            VLLM_SPARSE_INDEXER_MAX_LOGITS_MB = "128";
+            PYTORCH_CUDA_ALLOC_CONF = "garbage_collection_threshold:0.85";
+            VLLM_HUMMING_INPUT_QUANT_CONFIG = ''{"dtype":"int8"}'';
+            # Not from the card: the engine core's registration times out
+            # after 600 s while the first start JIT-compiles FlashInfer
+            # (official recipe, Known issues). Compiled kernels persist in
+            # the cache volume, so this only matters once.
+            VLLM_ENGINE_READY_TIMEOUT_S = "3600";
           };
 
-          # Flags follow the model card's Quick start (single RTX 3090):
-          #   - 2 sessions x full context; HINDSIGHT_API_LLM_MAX_CONCURRENT=2
-          #     in nomad/hindsight.nomad already matches.
-          #   - MTP-1 only: deeper speculation activates extra experts per
-          #     verified token and measured slower on MoE.
-          #   - cudagraph capture 16 = max-num-seqs 2 x (1 + MTP 1): every
-          #     decode step replays a graph. Raise both together for more
-          #     sessions (card's "many users" profile: 32 seqs / capture 64,
-          #     ~700 t/s aggregate at 16 concurrent).
-          #   - fp8 KV (storage-only on Ampere, still ~2x capacity); this
-          #     hybrid model's KV is tiny (~13 KiB/token fp8), so 262k context
-          #     fits next to the 17.6 GiB of weights.
-          #   - Vision stays on: the qwen38_exl3_vision plugin is required
-          #     for the MoE experts regardless, so dropping vision saves no
-          #     plugin complexity. max_pixels ~1MP; if tiny-image quality
-          #     regresses (llama.cpp forced >=1024 image tokens via
-          #     IMAGE_MIN_TOKENS), add min_pixels 802816 to mm-processor-kwargs.
-          #   - enable_thinking=false replaces llama.cpp's think-budget=1024
-          #     safety net: every lane routed here is a no-think lane
-          #     (HINDSIGHT_API_LLM_REASONING_EFFORT=none); callers can still
-          #     opt in per-request via chat_template_kwargs.
-          #   - Sampling defaults now come from the checkpoint's
-          #     generation_config (temp 1.0) instead of llama.cpp's 0.6. Lanes
-          #     that care pin temperature per request already; if un-pinned
-          #     document synthesis degrades, set an explicit temperature
-          #     override in nomad/hindsight.nomad.
+          # Flags are the card's command plus served-model-name and the
+          # thinking default:
+          #   - --language-model-only: text-only is the verified memory
+          #     profile and every consumer (hermes utility lanes, via
+          #     Bifrost's `fast` alias) is text. The BF16 vision tower is
+          #     ~0.8 GiB more; to serve images drop the flag and re-derive
+          #     --kv-cache-memory-bytes.
+          #   - KV: a 1.95 GB GPU pool (fp8) plus a 12 GiB pinned host-RAM
+          #     prefix tier (HiSparseConnector) ~= 780K tokens. Running
+          #     requests keep their KV on the GPU; the host tier pays off
+          #     when long prompts return. Needs that RAM free on fractal.
+          #   - 262144: what callers were sized for, and a tested row on the
+          #     card (52 s cold prefill, 175 tok/s decode). The card goes to
+          #     458752; KV sizing does not depend on it.
+          #   - 4 seqs / 4096 batched tokens is the card's profile; the KV
+          #     budget below was verified with exactly these.
+          #   - MTP k=3 on Qwen's 2026-12-07 multi-step drafter (2.65 tokens
+          #     per step on the card). Unlike the EXL3 Qwen3.6 stack,
+          #     deeper speculation measured faster here.
+          #   - --engram-config disk_offload: the 20.5B-parameter n-gram
+          #     table (19 GiB) is read from the cache volume rather than
+          #     pinned in host RAM.
+          #   - reasoning_effort=low: Qwen4 thinks at `high` by default,
+          #     longer than callers here wait for (hermes gives a model call
+          #     120 s). They can raise it or drop it per request -- the
+          #     top-level reasoning_effort param (xhigh/high/low, none to
+          #     turn thinking off) survives Bifrost, unlike
+          #     chat_template_kwargs -- and that overrides cleanly because
+          #     the default is the same key (Qwen4 raises on conflicting
+          #     enable_thinking / reasoning_effort).
+          #   - Sampling defaults come from generation_config, which is
+          #     Qwen's thinking-mode recommendation (temp 1.0, top_p 0.95,
+          #     top_k 20) and so suits the `low` default. A caller sending
+          #     reasoning_effort=none keeps that sampler; Qwen recommends
+          #     temp 0.7 / top_p 0.8 / presence 1.5 without thinking, so it
+          #     should send those itself.
+          #   - served-model-name is what Bifrost's alias for this host
+          #     resolves; that mapping lives in the bifrost volume, not here.
           cmd = [
-            "JRamirez-UAB/Qwen3.6-35B-A3B-EXL3-4.00bpw-24GB"
-            "--served-model-name" "qwen3.6-35b-a3b"
+            "DamiaPoquet/Qwen4-35B-A3B-Ampere-W4W8-Universal"
+            "--served-model-name" "qwen4-35b-a3b"
+            "--trust-remote-code" # Qwen4's tokenizer/processor are remote code
+            "--dtype" "bfloat16"
+            "--language-model-only"
+            "--moe-backend" "humming"
+            "--linear-backend" "humming"
+            "--engram-config" ''{"disk_offload":true}''
+            "--kv-cache-dtype" "fp8"
+            "--kv-cache-memory-bytes" "1950000000"
+            "--block-size" "2304"
             "--max-model-len" "262144"
-            "--kv-cache-dtype" "fp8_e4m3"
-            "--kv-cache-memory-bytes" "3500000000"
-            "--max-num-batched-tokens" "1024"
-            "--max-num-seqs" "2"
+            "--max-num-seqs" "4"
+            "--max-num-batched-tokens" "4096"
+            "--speculative-config" ''{"method":"mtp","num_speculative_tokens":3,"index_share_for_mtp_iteration":true}''
+            "--kv-transfer-config" ''{"kv_connector":"HiSparseConnector","kv_role":"kv_both","kv_connector_extra_config":{"host_pool_gib":12}}''
+            "--attention-config" ''{"hisparse_config":{}}''
             "--enable-prefix-caching"
-            "--speculative-config" ''{"method":"mtp","num_speculative_tokens":1}''
-            "--compilation-config" ''{"max_cudagraph_capture_size":16}''
-            "--limit-mm-per-prompt" ''{"image":1,"video":0}''
-            "--mm-processor-kwargs" ''{"max_pixels":1003520}''
-            "--reasoning-parser" "qwen3"
-            "--default-chat-template-kwargs" ''{"enable_thinking": false}''
             "--enable-auto-tool-choice"
-            "--tool-call-parser" "qwen3_coder"
+            "--tool-call-parser" "qwen4"
+            "--reasoning-parser" "qwen4"
+            "--default-chat-template-kwargs" ''{"reasoning_effort":"low"}''
           ];
-          # First activation is slow: ~19 GB of weights download into the
-          # cache volume, plus torch.compile / flashinfer JIT warm-up.
+          # First activation is slow: ~42 GB of weights + n-gram table
+          # download into the cache volume, then FlashInfer JIT warm-up. A
+          # start that trips a timeout and exits is restarted by podman-vllm
+          # (the download resumes), so it degrades to a late start, not a
+          # failure.
           volumes = [
             "/data/llama/cache:/root/.cache"
           ];
@@ -114,32 +159,11 @@
             "--health-interval=30s"
             "--health-timeout=10s"
             "--health-retries=3"
-            "--health-start-period=15m"
+            "--health-start-period=30m"
           ];
         };
       };
     };
-  };
-
-  # Build the vLLM/EXL3 image before the container starts. Idempotent
-  # (layer-cached after the first run) but the base image is ~10 GB, so the
-  # first activation on a fresh install takes a while; podman-vllm restarts
-  # until the image exists, so a slow build degrades to a late start, not a
-  # failure.
-  systemd.services.fractal-vllm-image = {
-    description = "Build vllm-qwen36-exl3 container image";
-    wants = [ "network-online.target" ];
-    after = [ "network-online.target" ];
-    before = [ "podman-vllm.service" ];
-    wantedBy = [ "multi-user.target" ];
-    serviceConfig = {
-      Type = "oneshot";
-      RemainAfterExit = true;
-    };
-    path = with pkgs; [ podman ];
-    script = ''
-      podman build -t vllm-qwen36-exl3:v0.31.0 ${./fractal-vllm}
-    '';
   };
 
   fileSystems."/data/llama" = {
