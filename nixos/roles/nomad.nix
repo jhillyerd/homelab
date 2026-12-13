@@ -209,6 +209,14 @@ in
             enabled = true;
             bootstrap_expect = 3;
 
+            # Explicit peer discovery (consul-removal-plan phase 0): servers
+            # find each other via mesh IPs instead of the Consul catalog
+            # fallback, so Consul teardown does not strand cluster joins.
+            # Persisted raft peers still take precedence once formed.
+            server_join = {
+              retry_join = cfg.retryJoin;
+            };
+
             default_scheduler_config = {
               scheduler_algorithm = "spread";
               memory_oversubscription_enabled = true;
@@ -269,6 +277,13 @@ in
             host_volumes_dir = mkIf (cfg.client.volumesDir != null) cfg.client.volumesDir;
 
             meta = cfg.client.meta;
+
+            # Explicit server discovery (consul-removal-plan phase 0):
+            # clients find servers via the mesh IP list instead of the
+            # Consul catalog, the only Consul-independent discovery path.
+            server_join = {
+              retry_join = cfg.retryJoin;
+            };
           };
 
           telemetry = {
