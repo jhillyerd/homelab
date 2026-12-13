@@ -59,7 +59,7 @@ bifrost = {
 };
 ```
 - Omit `lb` for Nomad services: routing is assumed to come from Traefik tags
-  on the Consul service registration (see Nomad guidelines below).
+  on the Nomad service registration (see Nomad guidelines below).
 - `lb` is used for non-Nomad backends (e.g. proxmox, consul) and supports
   `backendUrls`, `checkHost`, `sticky`, and `auth` (Authelia) options.
 - Other `dash` overrides: `host`, `port`, `path`, `proto` for the dashboard link.
@@ -122,6 +122,13 @@ bifrost = {
 
 ## Service Definitions
 - Include service blocks with appropriate names and ports
+- Add `provider = "nomad"` to every service block: the default provider is
+  Consul, which is being removed (consul-removal plan) — Traefik routing comes
+  from the Nomad-native service registration
+- For services that must be reachable on the mesh, add `host_network = "mesh"`
+  to the port block: host-mode ports otherwise publish on the node's default
+  host network (the LAN IP), so mesh-addressed clients (Prometheus scrapes,
+  Traefik backends) are refused
 - Add service tags for integration with Traefik or other reverse proxies
 - Implement health checks for services:
   - HTTP checks with appropriate paths, intervals, and timeouts
@@ -133,7 +140,7 @@ bifrost = {
 - Set appropriate resource limits (CPU and memory)
 - Use environment variables for configuration:
   - Use `${NOMAD_PORT_*}` for dynamic port binding
-  - Include secrets through templates using Nomad Variables or Consul key-value store
+  - Include secrets through templates using Nomad Variables
 
 ## Resource Management
 - Specify CPU in MHz (e.g., `cpu = 1000 # MHz`)
@@ -219,7 +226,8 @@ ephemeral_disk {
   - **Nomad Variables** (preferred for new jobs): `{{ with nomadVar "nomad/jobs/<job>" }}{{ .key }}{{ end }}`
     - Store via: `nomad var put nomad/jobs/<job> key=value`
     - Job-scoped, supports ACL restrictions per path
-  - **Consul KV**: `{{key "secrets/path"}}` (legacy, still used in existing jobs)
+  - **Consul KV**: `{{key "secrets/path"}}` (legacy, still used in existing jobs;
+    Consul is slated for removal — prefer Nomad Variables for new jobs)
 
 ### Nomad Variables: Job-scoped secrets
 By default, each job can only read variables at its own path (`nomad/jobs/<job-name>`).
@@ -281,15 +289,13 @@ are only in Nomad's Raft store — use `nomad operator snapshot save` for disast
   - `logs { max_files = 10, max_file_size = 15 }`
 
 ## Advanced Features
-- Include Consul integration for service discovery
-- Configure Connect for service mesh capabilities
 - Use multi-group deployments for complex applications
 - Implement update strategies for critical services
 
 ## Key Patterns from Your Setup
-1. **Service Discovery**: Consul integration is used for service discovery
+1. **Service Discovery**: Nomad-native service discovery (`provider = "nomad"`);
+   Consul is being removed, do not add new Consul dependencies
 2. **Reverse Proxy Integration**: Traefik tags for routing
-3. **Service Mesh**: Connect configuration for microservices
-4. **Persistent Data**: Docker bind mounts from NFS-backed `/mnt/nomad-volumes/<service>/`
-5. **Security**: Secrets via Nomad Variables (preferred) or Consul key-value store
-6. **Health Monitoring**: Comprehensive health checks for services
+3. **Persistent Data**: Docker bind mounts from NFS-backed `/mnt/nomad-volumes/<service>/`
+4. **Security**: Secrets via Nomad Variables
+5. **Health Monitoring**: Comprehensive health checks for services
