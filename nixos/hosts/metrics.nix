@@ -8,8 +8,10 @@
 }:
 let
   # Probe origins for the nfs-path blackbox jobs (see
-  # nfs-path-monitoring-plan): dns_sd only knows IPs, so relabel a
-  # node=<hostname> label to match the node_* and consul_* series.
+  # nfs-path-monitoring-plan). consul-removal-plan phase 1: targets are
+  # static mesh IPs (catalog.nodes.*.ip.wg), same pattern as the nomad
+  # scrape, so relabel a node=<hostname> label from the target address
+  # to match the node_* series.
   probeNodes = [
     "nc-virt-1"
     "nc-um350-1"
@@ -17,7 +19,7 @@ let
   ];
   nodeRelabel = map (name: {
     source_labels = [ "__address__" ];
-    regex = "(${lib.strings.escapeRegex catalog.nodes.${name}.ip.priv}):.*";
+    regex = "(${lib.strings.escapeRegex catalog.nodes.${name}.ip.wg}):.*";
     target_label = "node";
     replacement = name;
   }) probeNodes;
@@ -150,21 +152,16 @@ in
       {
         # NFS path monitoring (see nfs-path-monitoring-plan): blackbox
         # ICMP probes from every nomad client's exporter to the NAS and
-        # the gateway. Targets are found via consul DNS so new clients
-        # are covered automatically; instance stays the probe origin.
+        # the gateway. consul-removal-plan phase 1: static mesh-IP
+        # targets (catalog.nodes) instead of consul DNS; adding a
+        # client means adding it to catalog.nodes. instance stays the probe origin.
         job_name = "blackbox-icmp-nas";
         metrics_path = "/probe";
         params = {
           module = [ "icmp" ];
           target = [ "192.168.1.10" ]; # mininas
         };
-        dns_sd_configs = [
-          {
-            names = [ "blackbox-exporter.service.consul" ];
-            type = "A";
-            port = 9115;
-          }
-        ];
+        static_configs = mkMeshConfigs 9115 { } probeNodes;
         relabel_configs = nodeRelabel ++ [
           {
             source_labels = [ "__address__" ];
@@ -183,13 +180,7 @@ in
           module = [ "icmp" ];
           target = [ "192.168.1.1" ]; # unifi gateway
         };
-        dns_sd_configs = [
-          {
-            names = [ "blackbox-exporter.service.consul" ];
-            type = "A";
-            port = 9115;
-          }
-        ];
+        static_configs = mkMeshConfigs 9115 { } probeNodes;
         relabel_configs = nodeRelabel ++ [
           {
             source_labels = [ "__address__" ];
@@ -211,13 +202,7 @@ in
           module = [ "tcp_connect" ];
           target = [ "192.168.1.10:2049" ];
         };
-        dns_sd_configs = [
-          {
-            names = [ "blackbox-exporter.service.consul" ];
-            type = "A";
-            port = 9115;
-          }
-        ];
+        static_configs = mkMeshConfigs 9115 { } probeNodes;
         relabel_configs = nodeRelabel ++ [
           {
             source_labels = [ "__address__" ];
