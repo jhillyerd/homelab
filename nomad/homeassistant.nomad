@@ -78,7 +78,7 @@ job "homeassistant" {
       driver = "docker"
 
       config {
-        image = "ghcr.io/home-assistant/home-assistant:2026.10.2"
+        image = "ghcr.io/home-assistant/home-assistant:2026.12.2"
         ports = [ "http", "sonos" ]
 
         mount {
@@ -339,7 +339,7 @@ job "homeassistant" {
       driver = "docker"
 
       config {
-        image = "zwavejs/zwave-js-ui:11.25.2"
+        image = "zwavejs/zwave-js-ui:11.28.0"
         ports = ["http", "ws"]
 
         mount {
