@@ -2,6 +2,7 @@
   config,
   lib,
   pkgs,
+  pkgs-unstable,
   ...
 }:
 let
@@ -42,6 +43,14 @@ in
     # default (see sezanzeb/input-remapper#140).
     services.input-remapper.enable = true;
     services.input-remapper.enableUdevRules = true;
+    # Pinned to unstable for 2.2.1 (stable has 2.2.0): while a preset is
+    # applied, events are forwarded through a uinput clone, and 2.2.0's
+    # clone loses the hwdb MOUSE_DPI property (suffixed name, no ID_BUS).
+    # libinput then assumes 1000 DPI, so the G502 at 2400 DPI gets ~2.4x
+    # pointer speed and a different adaptive-accel curve. 2.2.1 keeps the
+    # source name and ships 69-input-remapper-forwarded.rules to restore
+    # ID_BUS (sezanzeb/input-remapper#1290). Drop once stable has 2.2.1.
+    services.input-remapper.package = pkgs-unstable.input-remapper;
 
     # input-remapper-gtk needs read access to /dev/input to list devices
     # and record keys. Add membership on the stock input group rather
