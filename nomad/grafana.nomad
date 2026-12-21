@@ -18,10 +18,6 @@ job "grafana" {
       }
     }
 
-    consul {
-      # Use server default task identity.
-    }
-
     service {
       name     = "grafana"
       port     = "http"
