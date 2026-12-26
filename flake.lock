@@ -263,11 +263,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797795461,
-        "narHash": "sha256-wZw4PipEUVUEJ4WEfZvxlArJOCb2y9FCljN831rm/ac=",
+        "lastModified": 1798320237,
+        "narHash": "sha256-wHNbru+7YsUw3BsruoqrqsE0xOC2I2Th9GFdAGZf9dY=",
         "owner": "jhillyerd",
         "repo": "nexus",
-        "rev": "c73559aa98ce292464c37d490fb2f6c7a16c8c44",
+        "rev": "68febefee15ed853c21a203ded80765a3a49e90a",
         "type": "github"
       },
       "original": {
