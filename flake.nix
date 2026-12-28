@@ -12,15 +12,6 @@
 
     agenix-template.url = "github:jhillyerd/agenix-template/main";
 
-    hermes-agent = {
-      url = "github:NousResearch/hermes-agent/v0.23.6";
-      inputs.flake-parts.follows = "flake-parts";
-      # Do NOT follow our nixpkgs: their pm-packages patch patchelf with an
-      # upstream 0.19.x-line fix, which fails to apply against nixos-26.05's
-      # patchelf 0.15.2 (stable downgraded it after the 0.19.2 corruption
-      # bug). Build against their own CI-tested nixpkgs pin instead.
-    };
-
     homesite = {
       url = "github:jhillyerd/homesite/main";
       inputs.flake-utils.follows = "flake-utils";

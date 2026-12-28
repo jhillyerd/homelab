@@ -85,8 +85,8 @@
           # Flags are the card's command plus served-model-name and the
           # thinking default:
           #   - --language-model-only: text-only is the verified memory
-          #     profile and every consumer (hermes utility lanes, via
-          #     Bifrost's `fast` alias) is text. The BF16 vision tower is
+          #     profile and every consumer (via Bifrost's `fast`
+          #     alias) is text. The BF16 vision tower is
           #     ~0.8 GiB more; to serve images drop the flag and re-derive
           #     --kv-cache-memory-bytes.
           #   - KV: a 1.95 GB GPU pool (fp8) plus a 12 GiB pinned host-RAM
@@ -105,9 +105,8 @@
           #     table (19 GiB) is read from the cache volume rather than
           #     pinned in host RAM.
           #   - reasoning_effort=low: Qwen4 thinks at `high` by default,
-          #     longer than callers here wait for (hermes gives a model call
-          #     120 s). They can raise it or drop it per request -- the
-          #     top-level reasoning_effort param (xhigh/high/low, none to
+          #     longer than callers here wait for. They can raise it or
+          #     drop it per request -- the top-level reasoning_effort param (xhigh/high/low, none to
           #     turn thinking off) survives Bifrost, unlike
           #     chat_template_kwargs -- and that overrides cleanly because
           #     the default is the same key (Qwen4 raises on conflicting

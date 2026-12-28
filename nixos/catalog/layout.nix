@@ -7,7 +7,6 @@
       "agent-zero"
       "fluidd"
       "forgejo"
-      "hermes"
       "homeassistant"
       "inbucket"
       "jellyfin"

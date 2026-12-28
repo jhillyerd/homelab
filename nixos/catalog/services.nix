@@ -102,18 +102,6 @@
     # Note: external + auth handled by labels.
   };
 
-  hermes = {
-    title = "Hermes";
-
-    dns.intCname = true;
-
-    dash.icon = "svg/hermes.svg";
-
-    # No lb.auth: the gateway's own dashboard sign-in gate covers the
-    # webapp on its non-loopback bind. Do not expose externally.
-    lb.backendUrls = [ "http://hermes.home.arpa:9120" ];
-  };
-
   hindsight = {
     title = "Hindsight";
 
