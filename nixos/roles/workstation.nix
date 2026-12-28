@@ -3,7 +3,6 @@
   lib,
   pkgs,
   authorizedKeys,
-  nixpkgs-unstable,
   ...
 }:
 let
@@ -17,60 +16,52 @@ in
   };
 
   config = mkIf cfg.enable {
-    environment.systemPackages =
-      let
-        system = pkgs.stdenv.hostPlatform.system;
-        unstable = nixpkgs-unstable.legacyPackages.${system};
-      in
-      (with pkgs; [
-        bashmount
-        bc
-        cachix
-        chezmoi
-        docker-compose
-        forgejo-cli
-        fzf
-        gcc
-        gh
-        glow # markdown viewer
-        gnumake
-        gnupg
-        grafana-loki
-        kitty # always install for terminfo
-        lazydocker
-        lazygit
-        lynx
-        nfs-utils
-        nixd
-        nixfmt
-        nixpkgs-review
-        nodejs
-        nomad
-        openssl
-        pam_u2f
-        patchelf
-        postgresql_16
-        python3Packages.python-lsp-server
-        ripgrep
-        sesh
-        sshfs
-        starship
-        steam-run-free
-        lua-language-server
-        tmux
-        tree-sitter
-        universal-ctags
-        unzip
-        usbutils
-        uv
-        watchexec
-        yaml-language-server
-        yazi # file manager
-        zip
-      ])
-      ++ (with unstable; [
-        devenv
-      ]);
+    environment.systemPackages = with pkgs; [
+      bashmount
+      bc
+      cachix
+      chezmoi
+      docker-compose
+      forgejo-cli
+      fzf
+      gcc
+      gh
+      glow # markdown viewer
+      gnumake
+      gnupg
+      grafana-loki
+      kitty # always install for terminfo
+      lazydocker
+      lazygit
+      lynx
+      nfs-utils
+      nixd
+      nixfmt
+      nixpkgs-review
+      nodejs
+      nomad
+      openssl
+      pam_u2f
+      patchelf
+      postgresql_16
+      python3Packages.python-lsp-server
+      ripgrep
+      sesh
+      sshfs
+      starship
+      steam-run-free
+      lua-language-server
+      tmux
+      tree-sitter
+      universal-ctags
+      unzip
+      usbutils
+      uv
+      watchexec
+      yaml-language-server
+      yazi # file manager
+      zip
+    ];
 
     # Programs and services
     programs = {
