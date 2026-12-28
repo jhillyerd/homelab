@@ -1,6 +1,6 @@
 {
   config,
-  lib,
+  pkgs,
   catalog,
   self,
   util,
@@ -57,19 +57,22 @@
     };
   };
 
-  services.cfdyndns = {
+  services.cloudflare-ddns = {
     enable = true;
-    records = [ "home.bytemonkey.org" ];
+    domains = [ "home.bytemonkey.org" ];
+    provider.ipv6 = "none"; # IPv4 only, matching the previous cfdyndns setup.
 
-    apiTokenFile = config.age.secrets.cloudflare-dns-api.path;
+    # The agenix secret is a raw token (shared with Traefik), while this
+    # option wants an env file. Point the tool at a systemd credential instead,
+    # so the unprivileged service user never needs to read the root-owned secret.
+    credentialsFile = pkgs.writeText "cloudflare-ddns.env" ''
+      CLOUDFLARE_API_TOKEN_FILE=/run/credentials/cloudflare-ddns.service/token
+    '';
   };
 
-  systemd.services.cfdyndns = {
-    startAt = lib.mkForce "*:07:00";
-
-    after = [ "network-online.target" ];
-    wants = [ "network-online.target" ];
-  };
+  systemd.services.cloudflare-ddns.serviceConfig.LoadCredential = [
+    "token:${config.age.secrets.cloudflare-dns-api.path}"
+  ];
 
   age.secrets = {
     cloudflare-dns-api.file = ../secrets/cloudflare-dns-api.age;

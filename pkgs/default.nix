@@ -2,6 +2,5 @@
 { pkgs }:
 
 {
-  cfdyndns = pkgs.callPackage ./cfdyndns.nix { };
   octodns-cloudflare = pkgs.python3Packages.callPackage ./octodns-cloudflare.nix { };
 }
