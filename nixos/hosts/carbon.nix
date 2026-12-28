@@ -72,6 +72,4 @@
       }
     ];
   };
-
-  virtualisation.libvirtd.enable = true;
 }
