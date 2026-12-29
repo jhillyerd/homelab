@@ -97,8 +97,8 @@ job "forgejo" {
       }
 
       resources {
-        cpu = 500 # MHz
-        memory = 768 # MB
+        cpu = 1000 # MHz
+        memory = 1536 # MB
       }
 
       logs {
