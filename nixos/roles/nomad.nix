@@ -86,7 +86,6 @@ in
     # Configure if either client or server is enabled.
     (mkIf (cfg.enableServer || cfg.enableClient) {
       age.secrets = {
-        nomad-consul-token.file = ../secrets/nomad-consul-token.age;
         nomad-encrypt.file = ../secrets/nomad-encrypt.age;
         nomad-server-client-key.file = ../secrets/nomad-server-client-key.age;
       };
@@ -95,13 +94,9 @@ in
       age-template.files = {
         "nomad-secrets.hcl" = {
           vars = {
-            consulToken = config.age.secrets.nomad-consul-token.path;
             encrypt = config.age.secrets.nomad-encrypt.path;
           };
           content = ''
-            consul {
-              token = "$consulToken"
-            }
             server {
               encrypt = "$encrypt"
             }
@@ -110,15 +105,12 @@ in
       };
 
       systemd.services.nomad = {
-        after = [ "consul.service" ];
-        wants = [ "consul.service" ];
-
         # Client fingerprinting needs a default route and the server peers
         # dial our advertised mesh address, so a too-early start is fatal.
         # The module orders us after network-online.target; if that is ever
         # reached before the network is really there, keep retrying instead
-        # of dying at the start limit (nc-um350-2, 2026-11-28; see
-        # roles/consul.nix). The upstream module pins this to 10.
+        # of dying at the start limit (nc-um350-2, 2026-11-28). The upstream
+        # module pins this to 10.
         unitConfig.StartLimitIntervalSec = mkForce 0;
       };
 
@@ -181,7 +173,6 @@ in
             arch = {
               any = [
                 pkgs.cni-plugins
-                pkgs.consul
               ];
               x86_64-linux = [
                 pkgs.qemu_kvm
@@ -222,19 +213,6 @@ in
               memory_oversubscription_enabled = true;
             };
 
-          };
-
-          consul = {
-            enabled = true;
-
-            task_identity = {
-              aud = [ "consul.io" ];
-              ttl = "1h";
-            };
-            service_identity = {
-              aud = [ "consul.io" ];
-              ttl = "1h";
-            };
           };
         };
       };

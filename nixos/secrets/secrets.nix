@@ -104,7 +104,6 @@ in
   "consul-encrypt.age".publicKeys = group.nomad;
   "consul-agent-token.age".publicKeys = group.nomad;
   "nomad-encrypt.age".publicKeys = group.nomad;
-  "nomad-consul-token.age".publicKeys = group.nomad;
   "nomad-server-client-key.age".publicKeys = group.nomad;
   "skynet-server-consul-0-key.pem.age".publicKeys = group.nomad;
   "traefik-nomad-token.age".publicKeys = group.nomad;
