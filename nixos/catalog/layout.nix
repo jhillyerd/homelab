@@ -21,7 +21,6 @@
   {
     section = "Cluster";
     services = [
-      "consul"
       "grafana"
       "nomad"
       "proxmox"

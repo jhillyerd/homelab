@@ -1,7 +1,7 @@
 # Catalog defines the systems & services on my network.
 { system }:
 let
-  # Nodes running both control planes (consul + nomad).
+  # Nodes running the nomad control plane.
   serverNodes = [
     "nc-um350-1"
     "nc-um350-2"
@@ -10,9 +10,9 @@ let
 in
 rec {
   layout = import ./layout.nix { };
-  monitors = import ./monitors.nix { inherit consul nomad; };
+  monitors = import ./monitors.nix { inherit nomad; };
   nodes = import ./nodes.nix { inherit system; };
-  services = import ./services.nix { inherit consul nomad; };
+  services = import ./services.nix { inherit nomad; };
 
   # Common config across most machines.
   cf-api.user = "james@hillyerd.com";
@@ -33,16 +33,6 @@ rec {
   authelia = {
     host = nodes.web.ip.priv;
     port = 9091;
-  };
-
-  consul = {
-    # Serf/RPC bind the LAN address, so agents join over the LAN.
-    servers = map (name: nodes.${name}.ip.priv) serverNodes;
-
-    # The HTTP API binds client_addr (0.0.0.0) and so answers on wg0 too;
-    # Prometheus scrapes it here so the bearer token never crosses the LAN
-    # in the clear (wireguard-mesh-plan phase 5).
-    serversMesh = map (name: nodes.${name}.ip.wg) serverNodes;
   };
 
   dns = with nodes; {

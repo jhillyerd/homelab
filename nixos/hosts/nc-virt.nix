@@ -11,13 +11,6 @@
     (util.mkClusterNetwork self "enp0s18")
   ];
 
-  roles.consul = {
-    client = {
-      enable = true;
-      connect = true;
-    };
-  };
-
   roles.nomad = {
     enableClient = true;
     client.allocDir = "/data/nomad-alloc";

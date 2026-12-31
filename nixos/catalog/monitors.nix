@@ -1,11 +1,7 @@
-{ consul, nomad, ... }:
+{ nomad, ... }:
 {
   # Telegraf monitoring config.
   http_response = [
-    {
-      urls = [ "https://consul.bytemonkey.org/ui/" ];
-      response_status_code = 200;
-    }
     {
       urls = [ "http://demo.inbucket.org/status" ];
       response_status_code = 200;
@@ -73,6 +69,5 @@
   x509_certs = [
     "https://dash.bytemonkey.org/"
   ]
-  ++ (map (ip: "https://${ip}:8300") consul.servers)
   ++ (map (ip: "https://${ip}:4646") nomad.servers);
 }

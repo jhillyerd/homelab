@@ -18,7 +18,6 @@
     serveLocalZones = true;
   };
 
-  roles.consul.enableServer = true;
   roles.nomad.enableServer = true;
 
   services.nginx = {

@@ -91,7 +91,6 @@ in
   "cloudflare-dns-api.age".publicKeys = group.home;
   "influxdb-admin.age".publicKeys = group.home;
   "influxdb-homeassistant.age".publicKeys = group.home;
-  "consul-metrics-token.age".publicKeys = group.home;
   "mqtt-admin.age".publicKeys = group.home;
   "mqtt-clock.age".publicKeys = group.home;
   "mqtt-sensor.age".publicKeys = group.home;
@@ -101,11 +100,8 @@ in
   "theforest-environment.age".publicKeys = group.home;
 
   # Nomad cluster
-  "consul-encrypt.age".publicKeys = group.nomad;
-  "consul-agent-token.age".publicKeys = group.nomad;
   "nomad-encrypt.age".publicKeys = group.nomad;
   "nomad-server-client-key.age".publicKeys = group.nomad;
-  "skynet-server-consul-0-key.pem.age".publicKeys = group.nomad;
   "traefik-nomad-token.age".publicKeys = group.nomad;
 
   # Runners.

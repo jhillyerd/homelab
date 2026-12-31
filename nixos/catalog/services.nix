@@ -1,5 +1,4 @@
 {
-  consul,
   nomad,
 }:
 {
@@ -9,8 +8,8 @@
   # <key>.bytemonkey.org and an external domain name <key>.x.bytemonkey.org.
   #
   # If the `lb` section is unspecified, then it is assumed the configuration
-  # has been provided by tags in consul. Untagged services can be specified
-  # using the dash.(host|port|proto|path) attributes.
+  # has been provided by traefik tags in the service's nomad job. Untagged
+  # services can be specified using the dash.(host|port|proto|path) attributes.
   #
   # Authelia is configured to deny by default; services will need to be
   # configured there before being available externally.
@@ -49,18 +48,6 @@
     dash.icon = "svg/openai.svg";
 
     # Note: routing handled by traefik tags in nomad/bifrost.nomad.
-  };
-
-  consul = {
-    title = "Consul";
-
-    dns.intCname = true;
-
-    dash.icon = "svg/consul.svg";
-
-    lb.backendUrls = map (ip: "http://${ip}:8500") consul.servers;
-    lb.sticky = true;
-    lb.auth = "external";
   };
 
   dash = {

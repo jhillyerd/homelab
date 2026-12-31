@@ -27,15 +27,6 @@
     '';
   };
 
-  roles.consul = {
-    enableServer = true;
-
-    client = {
-      enable = true;
-      connect = true;
-    };
-  };
-
   roles.nomad = {
     enableClient = true;
     enableServer = true;

@@ -16,7 +16,6 @@
             age
             ansible
             cfssl
-            consul
             kubectl
             nomad_1_11
             octodns

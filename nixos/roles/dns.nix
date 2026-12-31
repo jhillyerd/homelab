@@ -92,8 +92,6 @@ in
           allow-update { key "rndc-key"; };
 
           dnssec-validation auto;
-
-          validate-except { "consul"; };
         '';
 
         zones = builtins.listToAttrs (
@@ -131,12 +129,6 @@ in
             '') unifiZones;
           in
           ''
-            zone "consul." IN {
-              type forward;
-              forward only;
-              forwarders { 127.0.0.1 port 8600; };
-            };
-
             ${unifiForwardZones}
           '';
       };

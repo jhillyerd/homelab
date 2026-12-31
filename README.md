@@ -4,7 +4,6 @@
   Pis.
 - `bin`: Ops scripts: `deploy` a host, `dns-sync` to push DNS zones,
   `gen_passwords` to render secrets templates.
-- `consul`: Consul ACL policies.
 - `esphome`: My esphome (ESP32 + Home Assistant) configs.
 - `flake-modules`: flake-parts modules wiring up hosts, packages and the
   dev shell for the root `flake.nix`.

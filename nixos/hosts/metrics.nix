@@ -37,7 +37,7 @@ let
   mkMeshConfig = port: labels: names: mkStaticConfig port labels (map (name: catalog.nodes.${name}.ip.wg) names);
 
   # Mesh variant of the above, one static_configs entry per named catalog
-  # node, labelled node=<name> so series line up with the consul_* ones.
+  # node, labelled node=<name> so series line up across jobs.
   mkMeshConfigs =
     port: labels: names:
     map (
@@ -81,7 +81,7 @@ in
 
   roles.loki.enable = true;
 
-  # Prometheus metrics store for Consul (and future) agent metrics.
+  # Prometheus metrics store for cluster agent metrics.
   services.prometheus = {
     enable = true;
 
@@ -94,32 +94,6 @@ in
     globalConfig.scrape_interval = "15s";
 
     scrapeConfigs = [
-      {
-        job_name = "consul";
-        metrics_path = "/v1/agent/metrics";
-        params = {
-          format = [ "prometheus" ];
-        };
-
-        # ACL token with read-only agent/node access (see consul/README.md).
-        # Scraped over the mesh so the bearer token is encrypted on the wire.
-        authorization = {
-          type = "Bearer";
-          credentials_file = config.age.secrets.consul-metrics-token.path;
-        };
-
-        static_configs = [
-          (mkStaticConfig 8500 { role = "server"; } catalog.consul.serversMesh)
-          (mkMeshConfig 8500 { role = "client"; } [ "nc-virt-1" ])
-        ];
-      }
-      {
-        # Per-check health metrics (see nomad/consul-exporter.nomad).
-        job_name = "consul-exporter";
-        static_configs = [
-          (mkStaticConfig 9107 { } [ "consul-exporter.service.consul" ])
-        ];
-      }
       {
         # Nomad agent telemetry (jobs, allocs, autopilot). /v1/metrics is
         # ACL-exempt so needs no token, but the TLS certs are issued for
@@ -295,9 +269,6 @@ in
 
     mqtt-zwave.file = ../secrets/mqtt-zwave.age;
     mqtt-zwave.owner = "mosquitto";
-
-    consul-metrics-token.file = ../secrets/consul-metrics-token.age;
-    consul-metrics-token.owner = "prometheus";
   };
 
   # Grafana (nomad) queries the Prometheus HTTP API.
