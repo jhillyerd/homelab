@@ -46,10 +46,19 @@
           # Replaces the Qwen3.6 EXL3 stack (vLLM 0.31.0 + exllamav3 +
           # OrcaSAQ2 + qwen38_exl3_vision plugins, custom image built on
           # fractal; in git history). Qwen4 is native vLLM, hence a stock
-          # image again -- but it landed after the v0.35.0 cut, so this pins
-          # the exact nightly the card benchmarked on. Move to a release tag
-          # once v0.36.0 is out.
-          image = "vllm/vllm-openai:nightly-f07ca06331e194be6b7ef56504f38a0f258535ee";
+          # image again. It landed after the v0.35.0 cut, so this first ran
+          # on the nightly the card benchmarked (f07ca063, 2026-12-08);
+          # v0.36.0 is a strict superset of that (556 commits ahead, 0
+          # behind). Pinned by digest so a re-pushed tag cannot change the
+          # engine under the flags below.
+          #
+          # The numbers in this block are the card's, measured on that
+          # nightly -- not yet re-measured on fractal under v0.36.0. Of the
+          # commits in between, the ones touching this memory profile add
+          # headroom: MTP's throwaway embed_tokens/lm_head (1.20 GiB here)
+          # no longer count against KV sizing (#72846), and the cold-start
+          # compile peak stays out of the profile (#54209).
+          image = "vllm/vllm-openai:v0.36.0@sha256:690e6f539ad5745f0637f6eb0aff180733778e80c3a15fbed66952b131456aa2";
           ports = [ "8000:8000" ];
 
           environment = {
@@ -78,7 +87,8 @@
             # Not from the card: the engine core's registration times out
             # after 600 s while the first start JIT-compiles FlashInfer
             # (official recipe, Known issues). Compiled kernels persist in
-            # the cache volume, so this only matters once.
+            # the cache volume, so this only matters once per FlashInfer
+            # version (v0.36.0 bumps it to 0.7.6.post1).
             VLLM_ENGINE_READY_TIMEOUT_S = "3600";
           };
 
@@ -90,9 +100,23 @@
           #     ~0.8 GiB more; to serve images drop the flag and re-derive
           #     --kv-cache-memory-bytes.
           #   - KV: a 1.95 GB GPU pool (fp8) plus a 12 GiB pinned host-RAM
-          #     prefix tier (HiSparseConnector) ~= 780K tokens. Running
-          #     requests keep their KV on the GPU; the host tier pays off
-          #     when long prompts return. Needs that RAM free on fractal.
+          #     prefix tier. Running requests keep their KV on the GPU; the
+          #     host tier pays off when long prompts return. Needs that RAM
+          #     free on fractal.
+          #     Sized via hisparse_config.auto_total_host_mem_gib, not
+          #     HiSparseConnector in --kv-transfer-config: vLLM adds an
+          #     indexer-cache offload next to the pool and splits the 12
+          #     GiB so both hold the same tokens. Measured on v0.36.0:
+          #     1,075,968 tokens (467 x 2304-token blocks), 11.29 GiB pool
+          #     + 0.71 GiB indexer. The pool is 11 fp8 full-attention layers
+          #     (10 + the MTP drafter's) at 11,264 B/token; the indexer tier
+          #     is those layers' bf16 128-wide keys at one row per 4 tokens
+          #     (704 B/token), which cost the pool 5.8% of the 1,142,784
+          #     tokens it held without it. Done the old
+          #     way, the QSA indexer cache stayed GPU-only and was evicted
+          #     long before the host pool filled, so only prefixes still
+          #     resident on the GPU could hit (v0.36.0 warns about this at
+          #     startup).
           #   - 262144: what callers were sized for, and a tested row on the
           #     card (52 s cold prefill, 175 tok/s decode). The card goes to
           #     458752; KV sizing does not depend on it.
@@ -135,8 +159,7 @@
             "--max-num-seqs" "4"
             "--max-num-batched-tokens" "4096"
             "--speculative-config" ''{"method":"mtp","num_speculative_tokens":3,"index_share_for_mtp_iteration":true}''
-            "--kv-transfer-config" ''{"kv_connector":"HiSparseConnector","kv_role":"kv_both","kv_connector_extra_config":{"host_pool_gib":12}}''
-            "--attention-config" ''{"hisparse_config":{}}''
+            "--attention-config" ''{"hisparse_config":{"auto_total_host_mem_gib":12}}''
             "--enable-prefix-caching"
             "--enable-auto-tool-choice"
             "--tool-call-parser" "qwen4"
