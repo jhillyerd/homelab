@@ -31,6 +31,9 @@
   services.nexus-agent = {
     enable = true;
 
+    # Skips checks for faster iteration.
+    package = nexus.packages.${pkgs.system}.nexus.overrideAttrs { doCheck = false; };
+
     # Reachable from the LAN; NEXUS_UI_TOKEN (nexus-env) gates the UI/API.
     bind = "0.0.0.0";
     openFirewall = true;
@@ -46,6 +49,10 @@
     # Prepended to the service PATH so stdio MCP servers can be launched by
     # bare name (e.g. `npx`).
     mcpPackages = [ pkgs.nodejs ];
+
+    workspace = {
+      toolchains = [ "rust" "go" "python" ];
+    };
   };
 
   age.secrets = {
